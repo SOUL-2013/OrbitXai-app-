@@ -1,0 +1,384 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServerTimestampsOnCreate(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServerTimestampsOnUpdate(data) {
+      return data.createdAt == existing().createdAt &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('themeMode' in data) || data.themeMode in ['dark', 'light', 'system']) &&
+             (!('accentPreset' in data) || (data.accentPreset is string && data.accentPreset.size() <= 32)) &&
+             (!('fontSizeScale' in data) || data.fontSizeScale in ['small', 'normal', 'large']) &&
+             (!('compactMode' in data) || data.compactMode is bool) &&
+             (!('reducedMotion' in data) || data.reducedMotion is bool) &&
+             (!('highContrast' in data) || data.highContrast is bool) &&
+             (!('defaultModelId' in data) || (data.defaultModelId is string && data.defaultModelId.size() <= 128)) &&
+             (!('defaultLanguage' in data) || (data.defaultLanguage is string && data.defaultLanguage.size() <= 32)) &&
+             (!('responseLength' in data) || data.responseLength in ['concise', 'balanced', 'detailed']) &&
+             (!('responseTone' in data) || data.responseTone in ['professional', 'friendly', 'formal', 'simple', 'creative', 'academic']) &&
+             (!('customInstructions' in data) || (data.customInstructions is string && data.customInstructions.size() <= 2000)) &&
+             (!('memoryEnabled' in data) || data.memoryEnabled is bool);
+    }
+
+    function isValidFolder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             (!('colorTag' in data) || (data.colorTag is string && data.colorTag.size() <= 32));
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 128 &&
+             data.providerLabel is string && data.providerLabel.size() >= 1 && data.providerLabel.size() <= 64 &&
+             (!('folderId' in data) || (data.folderId is string && data.folderId.size() <= 128)) &&
+             (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128)) &&
+             (!('agentId' in data) || (data.agentId is string && data.agentId.size() <= 128)) &&
+             data.pinned is bool &&
+             data.archived is bool &&
+             data.temporary is bool &&
+             data.shared is bool &&
+             (!('lastPreview' in data) || (data.lastPreview is string && data.lastPreview.size() <= 240));
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.userId is string && data.userId == userId &&
+             data.conversationId is string && data.conversationId == conversationId &&
+             data.role in ['user', 'assistant', 'system'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 40000 &&
+             (!('modelUsed' in data) || (data.modelUsed is string && data.modelUsed.size() <= 128)) &&
+             (!('providerBadge' in data) || (data.providerBadge is string && data.providerBadge.size() <= 64)) &&
+             (!('attachmentSummary' in data) || (data.attachmentSummary is string && data.attachmentSummary.size() <= 500)) &&
+             data.feedback in ['none', 'up', 'down'] &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 600000;
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.instructions is string && data.instructions.size() <= 4000 &&
+             data.preferredModelId is string && data.preferredModelId.size() <= 128 &&
+             data.attachedDocNames is list && data.attachedDocNames.size() <= 20 &&
+             (data.attachedDocNames.size() == 0 || data.attachedDocNames[0] is string);
+    }
+
+    function isValidAgent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.description is string && data.description.size() <= 300 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+             data.systemInstructions is string && data.systemInstructions.size() >= 1 && data.systemInstructions.size() <= 4000 &&
+             data.preferredModelId is string && data.preferredModelId.size() >= 1 && data.preferredModelId.size() <= 128 &&
+             data.suggestedTasks is list && data.suggestedTasks.size() <= 10 &&
+             (data.suggestedTasks.size() == 0 || data.suggestedTasks[0] is string);
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+             data.approved is bool;
+    }
+
+    function isValidTelemetry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 60 &&
+             data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 128 &&
+             data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 64 &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 600000 &&
+             data.success is bool &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500));
+    }
+
+    function isValidGeneratedImage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000 &&
+             (!('enhancedPrompt' in data) || (data.enhancedPrompt is string && data.enhancedPrompt.size() <= 3000)) &&
+             data.style is string && data.style.size() >= 1 && data.style.size() <= 60 &&
+             data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 20 &&
+             data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 128 &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 64 &&
+             (!('localUri' in data) || (data.localUri is string && data.localUri.size() <= 1000));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'themeMode', 'accentPreset',
+                         'fontSizeScale', 'compactMode', 'reducedMotion', 'highContrast',
+                         'defaultModelId', 'defaultLanguage', 'responseLength', 'responseTone',
+                         'customInstructions', 'memoryEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidServerTimestampsOnCreate(incoming()) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidServerTimestampsOnUpdate(incoming()) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'photoUrl', 'themeMode', 'accentPreset',
+                         'fontSizeScale', 'compactMode', 'reducedMotion', 'highContrast',
+                         'defaultModelId', 'defaultLanguage', 'responseLength', 'responseTone',
+                         'customInstructions', 'memoryEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /folders/{folderId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(folderId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(folderId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'colorTag', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidFolder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(folderId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidFolder(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorTag', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(folderId);
+      }
+
+      match /conversations/{conversationId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'modelId', 'providerLabel',
+                           'pinned', 'archived', 'temporary', 'shared', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'modelId', 'providerLabel', 'folderId', 'projectId',
+                           'agentId', 'pinned', 'archived', 'temporary', 'shared', 'lastPreview',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidConversation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidConversation(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'modelId', 'providerLabel', 'folderId', 'projectId',
+                           'agentId', 'pinned', 'archived', 'temporary', 'shared', 'lastPreview',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(conversationId);
+
+        match /messages/{messageId} {
+          allow list: if isOwner(userId) && isValidId(conversationId);
+          allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll([
+                             'userId', 'conversationId', 'role', 'content',
+                             'feedback', 'latencyMs', 'createdAt', 'updatedAt'
+                           ]) &&
+                           incoming().keys().hasOnly([
+                             'userId', 'conversationId', 'role', 'content', 'modelUsed',
+                             'providerBadge', 'attachmentSummary', 'feedback', 'latencyMs',
+                             'createdAt', 'updatedAt'
+                           ]) &&
+                           isValidServerTimestampsOnCreate(incoming()) &&
+                           isValidMessage(incoming(), userId, conversationId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(conversationId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().conversationId == existing().conversationId &&
+                           incoming().role == existing().role &&
+                           isValidServerTimestampsOnUpdate(incoming()) &&
+                           isValidMessage(incoming(), userId, conversationId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'content', 'modelUsed', 'providerBadge', 'feedback', 'latencyMs', 'updatedAt'
+                           ]);
+
+          allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        }
+      }
+
+      match /projects/{projectId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'description', 'instructions',
+                           'preferredModelId', 'attachedDocNames', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'instructions',
+                           'preferredModelId', 'attachedDocNames', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidProject(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'instructions', 'preferredModelId',
+                           'attachedDocNames', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /agents/{agentId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(agentId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(agentId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'description', 'iconKey',
+                           'systemInstructions', 'preferredModelId', 'suggestedTasks',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'description', 'iconKey',
+                           'systemInstructions', 'preferredModelId', 'suggestedTasks',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidAgent(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(agentId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidAgent(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'description', 'iconKey', 'systemInstructions',
+                           'preferredModelId', 'suggestedTasks', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(agentId);
+      }
+
+      match /memories/{memoryId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(memoryId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'category', 'content', 'approved', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'category', 'content', 'approved', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidMemory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidMemory(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['category', 'content', 'approved', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /telemetry/{eventId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(eventId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(eventId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'eventType', 'modelId', 'provider',
+                           'latencyMs', 'success', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'eventType', 'modelId', 'provider',
+                           'latencyMs', 'success', 'errorMessage', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidTelemetry(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      match /generatedImages/{imageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(imageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(imageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'prompt', 'style', 'aspectRatio',
+                           'modelId', 'source', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'prompt', 'enhancedPrompt', 'style', 'aspectRatio',
+                           'modelId', 'source', 'localUri', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidGeneratedImage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(imageId);
+      }
+    }
+  }
+}

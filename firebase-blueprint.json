@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated ORBITX AI user profile and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["dark", "light", "system"] },
+        "accentPreset": { "type": "string" },
+        "fontSizeScale": { "type": "string", "enum": ["small", "normal", "large"] },
+        "compactMode": { "type": "boolean" },
+        "reducedMotion": { "type": "boolean" },
+        "highContrast": { "type": "boolean" },
+        "defaultModelId": { "type": "string" },
+        "defaultLanguage": { "type": "string" },
+        "responseLength": { "type": "string", "enum": ["concise", "balanced", "detailed"] },
+        "responseTone": { "type": "string", "enum": ["professional", "friendly", "formal", "simple", "creative", "academic"] },
+        "customInstructions": { "type": "string" },
+        "memoryEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "ChatFolder": {
+      "title": "ChatFolder",
+      "description": "Custom folder for organizing conversations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "colorTag": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "AI chat session metadata with folder, project, and agent associations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "modelId": { "type": "string" },
+        "providerLabel": { "type": "string" },
+        "folderId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "agentId": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "temporary": { "type": "boolean" },
+        "shared": { "type": "boolean" },
+        "lastPreview": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "modelId", "providerLabel", "pinned", "archived", "temporary", "shared", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual turn inside a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant", "system"] },
+        "content": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "providerBadge": { "type": "string" },
+        "attachmentSummary": { "type": "string" },
+        "feedback": { "type": "string", "enum": ["none", "up", "down"] },
+        "latencyMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "conversationId", "role", "content", "feedback", "latencyMs", "createdAt", "updatedAt"]
+    },
+    "ProjectWorkspace": {
+      "title": "ProjectWorkspace",
+      "description": "Dedicated project workspace with custom instructions and preferred model.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "instructions": { "type": "string" },
+        "preferredModelId": { "type": "string" },
+        "attachedDocNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "instructions", "preferredModelId", "attachedDocNames", "createdAt", "updatedAt"]
+    },
+    "AiAgent": {
+      "title": "AiAgent",
+      "description": "Custom or specialized AI assistant persona.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "systemInstructions": { "type": "string" },
+        "preferredModelId": { "type": "string" },
+        "suggestedTasks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "description", "iconKey", "systemInstructions", "preferredModelId", "suggestedTasks", "createdAt", "updatedAt"]
+    },
+    "UserMemory": {
+      "title": "UserMemory",
+      "description": "User-approved personal AI memory record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string" },
+        "content": { "type": "string" },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "content", "approved", "createdAt", "updatedAt"]
+    },
+    "TelemetryEvent": {
+      "title": "TelemetryEvent",
+      "description": "Per-user AI request speed, availability, and evaluation metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "modelId": { "type": "string" },
+        "provider": { "type": "string" },
+        "latencyMs": { "type": "integer" },
+        "success": { "type": "boolean" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "modelId", "provider", "latencyMs", "success", "createdAt", "updatedAt"]
+    },
+    "GeneratedImageRecord": {
+      "title": "GeneratedImageRecord",
+      "description": "Image Studio generation history item metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "prompt": { "type": "string" },
+        "enhancedPrompt": { "type": "string" },
+        "style": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "modelId": { "type": "string" },
+        "source": { "type": "string" },
+        "localUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "prompt", "style", "aspectRatio", "modelId", "source", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences."
+    },
+    "/users/{userId}/folders/{folderId}": {
+      "schema": { "$ref": "#/entities/ChatFolder" },
+      "description": "User's custom chat folders."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User's private AI conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's conversation."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectWorkspace" },
+      "description": "User's dedicated project workspaces."
+    },
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AiAgent" },
+      "description": "User's custom AI agents."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/UserMemory" },
+      "description": "User-approved personalization memories."
+    },
+    "/users/{userId}/telemetry/{eventId}": {
+      "schema": { "$ref": "#/entities/TelemetryEvent" },
+      "description": "User-scoped API and evaluation telemetry events."
+    },
+    "/users/{userId}/generatedImages/{imageId}": {
+      "schema": { "$ref": "#/entities/GeneratedImageRecord" },
+      "description": "Image Studio generation history records."
+    }
+  }
+}

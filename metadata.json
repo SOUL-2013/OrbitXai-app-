@@ -1,0 +1,6 @@
+{
+  "name": "ORBITX AI",
+  "description": "Your Intelligence. Beyond Limits. Full-scale Android AI assistant platform with multi-turn chat, live Pollinations models, Image Studio, document RAG, voice AI, and workspaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
